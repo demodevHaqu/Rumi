@@ -1,0 +1,155 @@
+---
+alwaysApply: true
+---
+# 📒 루미 일기 앱 (MVP) 기획서 v3
+
+## 1. 앱 핵심 컨셉
+
+* 로그인 없는 초간단 일기 앱
+* “오늘 하루를 간단히 기록”하는 것에 초점
+* 저장된 일기는 **날짜 + 감정 태그** 단위로 조회 가능
+* 한 달 단위 감정 보고서 자동 생성
+* **라이트 모드 / 다크 모드 지원**
+
+---
+
+## 2. 주요 화면 및 플로우
+
+### (1) 홈 화면
+
+* 버튼: **“루미 시작하기”**
+* 클릭 시 → 일기 작성 페이지 이동
+
+---
+
+### (2) 일기 작성 화면
+
+* 입력 필드: 텍스트 일기 작성
+* **TagButton 리스트**: 감정 태그 선택 (다중 선택 가능)
+
+  * 제공 태그: `기쁨, 슬픔, 설렘, 평온, 화남, 불안, 피곤, 생각 많음`
+* 버튼: **“저장하기”**
+* 저장 시 → 오늘 날짜 기준 로컬 DB에 저장
+
+---
+
+### (3) 일기 탭
+
+* 상단: **TagButton 필터 영역**
+
+  * 선택 시 해당 감정 태그가 포함된 일기만 리스트에 표시
+* 중단: **가로 스크롤 캘린더 (한 달 단위)**
+
+  * 날짜 클릭 → 해당 날짜 일기 표시
+* 하단: 일기 리스트 (최신순 정렬)
+
+---
+
+### (4) 보고서 탭
+
+* 달력: 한 달 단위 표시
+* 다이어그램: 그 달 감정 태그 분포
+
+  * Pie Chart / Bar Chart
+  * 가장 많이 기록된 감정 강조 표시
+
+---
+
+### (5) 다크 모드
+
+* **시스템 모드 자동 반영** (`ThemeMode.system`)
+* 기본 라이트 테마 + 다크 테마 제공
+* 색상은 Figma 컬러 토큰 기준
+
+---
+
+## 3. 데이터 구조
+
+```json
+Diary {
+  id: int,
+  date: DateTime,
+  content: String,
+  tags: List<String>
+}
+```
+
+예시:
+
+```json
+{
+  "id": 1,
+  "date": "2025-09-25",
+  "content": "오늘은 산책을 해서 기분이 좋았다.",
+  "tags": ["기쁨", "평온"]
+}
+```
+
+---
+
+## 4. TagButton 사용 기획
+
+* **위치**
+
+  * 일기 작성 화면: 감정 선택 영역
+  * 일기 탭: 태그 필터 영역
+
+* **동작**
+
+  * 탭/토글 형식 → 선택 시 활성화 스타일 적용
+  * 다중 선택 지원 (예: `기쁨 + 평온`)
+  * 선택 상태는 `tags: List<String>`에 바인딩
+
+* **UI 요소**
+
+  * 아이콘 + 텍스트
+  * 일관된 스타일 (라운드 박스, 색상 강조)
+
+---
+
+lib/
+ ├─ main.dart               # 앱 진입점 (ThemeMode 적용)
+ ├─ app.dart                # MaterialApp 정의
+ │
+ ├─ core/                   # 공통 자원
+ │   ├─ theme/              # 라이트/다크 테마 정의
+ │   │   ├─ app_theme.dart
+ │   │   └─ color_schemes.dart
+ │   ├─ constants.dart      # 앱 공통 상수 (태그 리스트 등)
+ │   └─ utils.dart          # 공통 유틸
+ │
+ ├─ data/                   # 데이터 계층
+ │   ├─ models/
+ │   │   └─ diary.dart      # Diary 모델 정의
+ │   ├─ db/
+ │   │   └─ diary_db.dart   # Hive DB 관리
+ │   └─ repository/
+ │       └─ diary_repo.dart # 저장/조회 추상화 레이어
+ │
+ ├─ features/               # 기능별 모듈
+ │   ├─ diary/              # 일기 관련
+ │   │   ├─ diary_page.dart
+ │   │   ├─ diary_detail.dart
+ │   │   ├─ diary_form.dart
+ │   │   └─ diary_provider.dart
+ │   ├─ report/             # 보고서
+ │   │   ├─ report_page.dart
+ │   │   └─ report_chart.dart
+ │   └─ home/
+ │       └─ home_page.dart
+ │
+ ├─ widgets/                # 재사용 위젯
+ │   ├─ tag_button.dart
+ │   ├─ calendar_strip.dart
+ │   └─ emotion_chart.dart
+ │
+ └─ l10n/                   # 다국어 지원(옵션)
+     └─ app_en.arb
+
+
+👉 요약:
+
+* **TagButton은 앱 전반에 걸친 “감정 태그 선택/필터” 표준 컴포넌트**
+* 감정 태그는 저장/조회/보고서 통계 모두에 공통 적용
+
+---
